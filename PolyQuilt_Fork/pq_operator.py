@@ -268,6 +268,9 @@ class MESH_OT_poly_quilt_base(bpy.types.Operator):
 
         if context.area.type == 'VIEW_3D' and context.mode == 'EDIT_MESH' :
             self.preselect = PQ_GizmoGroup_Base.get_gizmo( context.region_data )
+            if self.preselect is not None and self.preselect.bmo is None :
+                # the cached mesh wrapper was dropped (undo, redo, gizmo error): rebuild it, do not switch tool
+                self.preselect.bmo = QMesh( context.active_object , self.preferences )
             if self.preselect == None or self.preselect.bmo  == None :  
                 bpy.ops.wm.tool_set_by_id(name="mesh_tool.poly_quilt") # hack if error, restarting tool, ussaly when tool is runnig and switching workspace
                 try:

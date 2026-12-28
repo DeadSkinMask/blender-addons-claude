@@ -25,6 +25,11 @@ from ..QMesh import *
 from .subtool import MainTool
 from ..utils.dpi import *
 
+def seam_theme_color() :
+    """Blender 5.x renamed the theme's `view_3d.edge_seam` to `seam`."""
+    view = bpy.context.preferences.themes[0].view_3d
+    return getattr( view , "seam" , None ) or view.edge_seam
+
 class SubToolSeam(MainTool) :
     name = "Mark Seam"
 
@@ -78,7 +83,7 @@ class SubToolSeam(MainTool) :
             if element.isEdge and element.element.seam :
                 color = (0,0,0,1)
             else :
-                color = bpy.context.preferences.themes["Default"].view_3d.edge_seam
+                color = seam_theme_color()
             return element.DrawFunc( gizmo.bmo.obj , (color[0],color[1],color[2],1) , gizmo.preferences , marker = False , edge_pivot = False , width = width )
         return None
 
@@ -93,7 +98,7 @@ class SubToolSeam(MainTool) :
             if all( isinstance( e , bmesh.types.BMEdge ) and e.seam for e in self.removes[0] )  :
                 color = (0,0,0,1)
             else :
-                color = bpy.context.preferences.themes["Default"].view_3d.edge_seam
+                color = seam_theme_color()
                 color = (color[0],color[1],color[2],1)
 
             draw_util.drawElementsHilight3D( self.bmo.obj , self.bmo.bm , self.removes[0] , vertex_size , width , alpha , color )
@@ -101,7 +106,7 @@ class SubToolSeam(MainTool) :
                 mirrors = [ self.bmo.find_mirror(m) for m in self.removes[0] ]
                 mirrors = [ m for m in mirrors if m ]
                 if mirrors :
-                    draw_util.drawElementsHilight3D( self.bmo.obj , mirrors , vertex_size , width , alpha * 0.5 , color )
+                    draw_util.drawElementsHilight3D( self.bmo.obj , self.bmo.bm , mirrors , vertex_size , width , alpha * 0.5 , color )
 
         if self.startTarget.element == self.currentTarget.element :
             self.startTarget.Draw( self.bmo.obj , self.preferences.highlight_color  , self.preferences , marker = False , edge_pivot = True )

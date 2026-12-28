@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "polyquilt_luis_fork"
-version = "1.47.0"
+version = "1.47.1"
 name = "PolyQuilt Luis Fork"
 tagline = "Luis Flores fork of PolyQuilt: pinned verts, backup autosave"
 maintainer = "Luis Flores (fork of Sakana3, Dan-Gry)"

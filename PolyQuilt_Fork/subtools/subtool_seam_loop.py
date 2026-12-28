@@ -24,7 +24,7 @@ from ..utils import draw_util
 from ..QMesh import *
 from .subtool import MainTool
 from ..utils.dpi import *
-from .subtool_seam import SubToolSeam
+from .subtool_seam import SubToolSeam, seam_theme_color
 
 class SubToolSeamLoop(SubToolSeam) :
     name = "Mark Seam Loop"
@@ -72,7 +72,7 @@ class SubToolSeamLoop(SubToolSeam) :
                 vertex_size = gizmo.preferences.highlight_vertex_size        
                 width = 1.65
                 if not element.element.seam :
-                    color = bpy.context.preferences.themes["Default"].view_3d.edge_seam
+                    color = seam_theme_color()
                     color = (color[0],color[1],color[2],1)
                 else :
                     color = ( 0, 0 , 0 ,1)
