@@ -425,7 +425,11 @@ class vert_array_util :
     def verts( self ) :
         if len(self.verts_list) == 0 :
             return []
-        return [ h for h in self.qmesh.bm.select_history if isinstance(h,bmesh.types.BMVert) ][-len(self.verts_list):]
+        verts = [ h for h in self.qmesh.bm.select_history if isinstance(h,bmesh.types.BMVert) ][-len(self.verts_list):]
+        if len(verts) < len(self.verts_list) :
+            # something else cleared the selection history (another Blender operator): use our own references
+            verts = [ h[0] for h in self.verts_list if h[0].is_valid ]
+        return verts
 
     @property
     def faces( self ) :
