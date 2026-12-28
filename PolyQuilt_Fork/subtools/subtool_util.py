@@ -124,6 +124,8 @@ class move_component_module :
                 elif is_fix_center :
                     p.x = 0.0
 
+                p = self.bmo.clip_to_mirror( initial_pos , p )
+
                 if mirror :
                     m = mathutils.Vector( (-p.x,p.y,p.z) )
                     if mirror in self.verts :
@@ -238,7 +240,7 @@ class move_component_module :
             p = self.verts[v].lerp( s.co , hp )
             if QSnap.is_active() :
                 p , _ = QSnap.adjust_point(p)
-            side[v] = p 
+            side[v] = self.bmo.clip_to_mirror( self.verts[v] , p )
 
         if side :
             for vert , mirror in self.mirror_set.items() :

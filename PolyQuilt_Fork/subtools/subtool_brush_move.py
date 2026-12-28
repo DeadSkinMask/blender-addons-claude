@@ -122,7 +122,7 @@ class SubToolBrushMove(SubToolEx) :
 
             x = (radius - r) / radius
             r = (1-x) ** pw
-            return ( p , r , matrix_world @ co , co )
+            return ( p , r , matrix_world @ co , co.copy() )
 
         coords = { vert : ProjVert(vert) for vert in verts if vert.select }
 
@@ -150,7 +150,7 @@ class SubToolBrushMove(SubToolEx) :
             x = matrix_inv @ x
             if is_fix_zero and is_x_zero_pos(orig) :
                 x.x = 0 
-            v.co = x
+            v.co = self.bmo.clip_to_mirror( orig , x )
 
         if self.bmo.is_mirror_mode :
             for vert , mirror in self.mirrors.items() :

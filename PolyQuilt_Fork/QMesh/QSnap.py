@@ -176,18 +176,48 @@ class QSnap :
 
 
     @classmethod
-    def adjust_verts( cls , obj , verts , is_fix_to_x_zero ) :
+    def adjust_verts( cls , obj , verts , is_fix_to_x_zero , clip = None ) :
+        """Project freshly cut vertices onto the snap target.
+
+        The point is taken along the vertex normal, so a new vertex stays centred on the edge it
+        was cut from; the nearest point (the old behaviour) slides it towards one side of a ridge
+        and can pile neighbouring vertices on top of each other. Nearest is the fallback when the
+        ray finds nothing within an edge length."""
         if cls.instance != None and cls.instance.bvh_list :
-            dist = bpy.context.scene.tool_settings.double_threshold                        
-            find_nearest =  cls.instance.__find_nearest
             matrix = obj.matrix_world
+            inverse = matrix.inverted()
+            normal_matrix = inverse.to_3x3().transposed()
+            # compute every target before moving anything, so normals are not disturbed
             for vert in verts :
-                location , norm , index = find_nearest( matrix @ vert.co )
-                if location != None :
-                    lp = obj.matrix_world.inverted() @ location
+                for face in vert.link_faces :
+                    face.normal_update()
+            targets = []
+            for vert in verts :
+                vert.normal_update()
+                world = matrix @ vert.co
+                location = None
+                normal = normal_matrix @ vert.normal
+                reach = max( ( ( matrix @ e.other_vert(vert).co - world ).length for e in vert.link_edges ) , default = 0.0 )
+                if normal.length > 1e-9 and reach > 0.0 :
+                    normal.normalize()
+                    hits = []
+                    for direction in ( normal , -normal ) :
+                        hit , _ , _ = cls.instance.__raycast( pqutil.Ray( world - direction * 1e-5 , direction ) )
+                        if hit is not None and ( hit - world ).length <= reach :
+                            hits.append( hit )
+                    if hits :
+                        location = min( hits , key = lambda h : ( h - world ).length )
+                if location is None :
+                    location , _ , _ = cls.instance.__find_nearest( world )
+                if location is not None :
+                    lp = inverse @ location
                     if is_fix_to_x_zero and QMeshOperators.is_x_zero_pos(vert.co) :
                         lp.x = 0
-                    vert.co = lp
+                    if clip is not None :
+                        lp = clip( vert.co.copy() , lp )
+                    targets.append( ( vert , lp ) )
+            for vert , lp in targets :
+                vert.co = lp
 
     @classmethod
     def is_target( cls , world_pos : mathutils.Vector) -> bool :

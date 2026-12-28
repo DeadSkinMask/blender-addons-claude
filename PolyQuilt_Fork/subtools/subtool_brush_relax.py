@@ -195,7 +195,7 @@ class SubToolBrushRelax(SubToolEx) :
             s = orig.lerp( p , f )
             if is_fix_zero and is_x_zero_pos(s) :
                 s = zero_pos(s)
-            v.co = s
+            v.co = self.bmo.clip_to_mirror( orig , s )
 
         if self.bmo.is_mirror_mode :
             for vert , mirror in mirrors.items() :

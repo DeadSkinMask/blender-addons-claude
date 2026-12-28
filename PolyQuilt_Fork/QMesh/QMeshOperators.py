@@ -121,6 +121,26 @@ class QMeshOperators :
     def is_mirror_mode(self) :
         return self.mesh.use_mirror_x
 
+    def clip_to_mirror( self , orig : Vector , pos : Vector ) -> Vector :
+        """Honour the "Clipping" option of the object's Mirror modifiers: a vertex cannot cross the
+        mirror plane, and one that already sits on it stays there. `orig` and `pos` are local."""
+        for mod in self.obj.modifiers :
+            if mod.type != 'MIRROR' or not mod.show_viewport or not mod.use_clip :
+                continue
+            to_mirror = None
+            o , p = orig , pos.copy()
+            if mod.mirror_object is not None :
+                to_mirror = mod.mirror_object.matrix_world.inverted() @ self.obj.matrix_world
+                o , p = to_mirror @ orig , to_mirror @ pos
+            limit = max( mod.merge_threshold , 1e-6 )
+            for axis in range(3) :
+                if not mod.use_axis[axis] :
+                    continue
+                if abs( o[axis] ) <= limit or o[axis] * p[axis] < 0.0 or abs( p[axis] ) <= limit :
+                    p[axis] = 0.0
+            pos = p if to_mirror is None else to_mirror.inverted() @ p
+        return pos
+
     def check_mirror(self , is_mirror ) :
         r = self.is_mirror_mode if is_mirror is None else is_mirror
         return r

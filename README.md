@@ -9,7 +9,7 @@ Addons de Blender 5.2, un proyecto por carpeta (independientes entre sí).
 | `Sculpt Brush Shelf/` | Extensión con una lista corta y configurable de pinceles de Sculpt en el sidebar. |
 | `Inertial Bone/` | Extensión con la vista previa en vivo del hueso inercial de Godot (`InertialBone3D`): masa con muelle e inercia que se desplaza (no rota), mismos controles y valores que en Godot, con interruptor para apagarla. |
 
-| `PolyQuilt_Fork/` | Fork propio de PolyQuilt (retopología): el pincel Relax respeta el grupo `vertex_pinned`, pinceles Pin/Unpin, resaltado cian de los vértices pinned, autoguardado de respaldo y varias correcciones de cierres. Id `polyquilt_luis_fork`. |
+| `PolyQuilt_Fork/` | Fork propio de PolyQuilt (retopología): el pincel Relax respeta el grupo `vertex_pinned`, pinceles Pin/Unpin, resaltado cian de los vértices pinned, autoguardado de respaldo, respeta el Clipping del modificador Mirror, proyecta los cortes a lo largo de la normal y varias correcciones de cierres. Id `polyquilt_luis_fork`. |
 | `RetopoFlow Fork/` | Fork propio de RetopoFlow 3. Id `retopoflow_luis_fork`. |
 
 Cada proyecto incluye su ZIP instalable, generado con su `build_zip.sh`. Guía para agentes: `CLAUDE.md`.
