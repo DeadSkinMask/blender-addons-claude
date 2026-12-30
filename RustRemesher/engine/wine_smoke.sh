@@ -26,4 +26,8 @@ grep -q "0 boundary, 0 non-manifold, 0 flipped, 1 components, euler 2" "$work/pr
 # curvature + cross field (multigrid solver, rayon): the indices of a cube's field add up to 8 = 4 x Euler characteristic
 $exe --field "Z:$work/cube.rrm" "Z:$work/field.rrm" 200 > "$work/field.txt"
 grep -q "index sum 8" "$work/field.txt" || { echo "FAIL: cross field index sum is not 8"; cat "$work/field.txt"; exit 1; }
+# the memory ceiling: far too little for the job must end with code 6 and a message, not take the machine down
+printf 'FileIn="Z:%s/cube.rrm"\r\nFileOut="Z:%s/big.rrm"\r\nProgressFile="Z:%s/mem.txt"\r\nTargetQuadCount=20000\r\nMaxMemoryMB=24\r\n' "$work" "$work" "$work" > "$work/m.txt"
+code=0; $exe -s "Z:$work/m.txt" >/dev/null 2>&1 || code=$?
+[ "$code" = 6 ] && grep -q "Sin memoria" "$work/mem.txt" || { echo "FAIL: the memory limit gave code $code"; cat "$work/mem.txt"; exit 1; }
 echo "OK: rustremesher.exe works under $WINE"

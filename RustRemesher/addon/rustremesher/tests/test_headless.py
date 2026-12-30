@@ -425,6 +425,18 @@ def t_engine_failure_is_reported():
     raises(RuntimeError, lambda: bpy.ops.rustremesher.remesh(), "no tiene caras")
 
 
+def t_memory_limit_stops_the_engine_with_a_message():
+    clean_scene()
+    add_sphere(64, 32)
+    s = settings()
+    s.target_quads = 5000
+    prefs().max_memory = 24
+    try:
+        raises(RuntimeError, lambda: bpy.ops.rustremesher.remesh(), "Sin memoria")
+    finally:
+        prefs().max_memory = 0
+
+
 def t_threads_preference_reaches_the_engine():
     clean_scene()
     src = add_sphere(24, 12)
@@ -464,6 +476,7 @@ for name, fn in [
     ("ngons_and_loose_geometry", t_ngons_and_loose_geometry),
     ("cancel_stops_the_engine_and_cleans_up", t_cancel_stops_the_engine_and_cleans_up),
     ("engine_failure_is_reported", t_engine_failure_is_reported),
+    ("memory_limit_stops_the_engine_with_a_message", t_memory_limit_stops_the_engine_with_a_message),
     ("threads_preference_reaches_the_engine", t_threads_preference_reaches_the_engine),
     ("disable_enable", t_disable_enable),
 ]:

@@ -91,6 +91,21 @@ pub struct Multigrid<S: Scalar> {
     dense: Vec<S>,
 }
 
+/// Above this many entries per row a level is coarsened without smoothing the prolongator.
+const MAX_SMOOTHED_ROW: usize = 16;
+
+/// Sorts triplets by key and adds up the values of equal keys, in place.
+fn sum_equal_keys<S: Scalar>(trips: &mut Vec<(u64, S)>) {
+    trips.sort_by_key(|t| t.0); // stable: the result does not depend on anything but the order of insertion
+    trips.dedup_by(|next, kept| {
+        let same = next.0 == kept.0;
+        if same {
+            kept.1 += next.1;
+        }
+        same
+    });
+}
+
 /// Sorts `(col, value)` pairs by column (stable) and sums runs of equal columns.
 fn merge_by_col<S: Scalar>(row: &mut Vec<(u32, S)>) {
     row.sort_by_key(|e| e.0);
@@ -211,7 +226,10 @@ impl<S: Scalar> Multigrid<S> {
         }
         // Smoothed aggregation: P = (I - w D^-1 A) P0 (w = 2/3), so coarse corrections are smooth and the V-cycle
         // converges in a few dozen iterations instead of hundreds.
-        let w = 2.0 / 3.0;
+        // Only while the matrix is sparse: smoothing widens the coarse stencil at every level, and once it is wide (and
+        // the aggregation weak, as with the strong pulls of guide curves) each level holds far more entries than the
+        // one above, until the memory runs out. A dense level is coarsened by plain aggregation, which cannot grow it.
+        let w = if a.col.len() <= MAX_SMOOTHED_ROW * n { 2.0 / 3.0 } else { 0.0 };
         f.p_off = vec![0; n + 1];
         f.p_col.clear();
         f.p_val.clear();
@@ -219,9 +237,11 @@ impl<S: Scalar> Multigrid<S> {
         for i in 0..n {
             row.clear();
             row.push((f.agg[i], f.phase[i]));
-            for k in a.off[i] as usize..a.off[i + 1] as usize {
-                let j = a.col[k] as usize;
-                row.push((f.agg[j], (a.val[k] * f.phase[j]).scale(-(w / a.diag[i]))));
+            if w > 0.0 {
+                for k in a.off[i] as usize..a.off[i + 1] as usize {
+                    let j = a.col[k] as usize;
+                    row.push((f.agg[j], (a.val[k] * f.phase[j]).scale(-(w / a.diag[i]))));
+                }
             }
             merge_by_col(&mut row);
             for &(c, v) in &row {
@@ -233,6 +253,8 @@ impl<S: Scalar> Multigrid<S> {
         // Galerkin: Ac = P^H A P, via AP (rows fine, columns coarse).
         let mut trips: Vec<(u64, S)> = Vec::new();
         let mut acc: Vec<(u32, S)> = Vec::new();
+        // the triplets are summed up now and then, so their memory follows the result's size, not the raw products'
+        let mut compact_at = (2 * a.col.len()).max(1 << 16);
         for i in 0..n {
             acc.clear();
             for k in a.off[i] as usize..a.off[i + 1] as usize {
@@ -248,6 +270,10 @@ impl<S: Scalar> Multigrid<S> {
                 for &(cj, v) in &acc {
                     trips.push(((ci << 32) | cj as u64, pc * v));
                 }
+            }
+            if trips.len() >= compact_at {
+                sum_equal_keys(&mut trips);
+                compact_at = compact_at.max(2 * trips.len());
             }
         }
         Some(SparseMatrix::build(nc as usize, &mut trips))
@@ -485,6 +511,40 @@ mod tests {
         let r: f64 = (0..a.n).map(|i| (b[i] - q[i]).abs2()).sum::<f64>().sqrt();
         let bn: f64 = b.iter().map(|v| v.abs2()).sum::<f64>().sqrt();
         r / bn
+    }
+
+    /// Regression: on a graph where smoothed aggregation widens the stencil level after level (a random 3-regular
+    /// graph does, as the cross field's system did with guide curves and paint together) the coarse levels used to
+    /// grow far beyond the finest one and exhaust the memory.
+    #[test]
+    fn multigrid_levels_do_not_grow_on_a_badly_connected_graph() {
+        let n = 20_000usize;
+        let mut trips: Vec<(u64, f64)> = Vec::new();
+        let mut state = 12345u64;
+        let mut random = move |m: usize| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (state >> 33) as usize % m
+        };
+        let link = |a: usize, b: usize, trips: &mut Vec<(u64, f64)>| {
+            trips.push((((a as u64) << 32) | b as u64, -1.0));
+            trips.push((((b as u64) << 32) | a as u64, -1.0));
+        };
+        let mut order: Vec<usize> = (0..n).collect();
+        for _ in 0..3 {
+            for i in (1..n).rev() {
+                order.swap(i, random(i + 1));
+            }
+            for pair in order.chunks(2) {
+                link(pair[0], pair[1], &mut trips);
+            }
+        }
+        for i in 0..n {
+            trips.push((((i as u64) << 32) | i as u64, 3.01));
+        }
+        let a = SparseMatrix::build(n, &mut trips);
+        let mg = Multigrid::build(&a);
+        let sizes: Vec<usize> = mg.levels.iter().map(|l| l.a.col.len()).collect();
+        assert!(sizes.iter().sum::<usize>() < 3 * a.col.len(), "entries per level: {sizes:?}");
     }
 
     #[test]

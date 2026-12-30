@@ -44,6 +44,7 @@ def start_job(context, obj):
         "SymLocal": True,
         "GuideStrength": float(scn.guide_strength),
         "Threads": int(prefs.get_prefs(context).threads),
+        "MaxMemoryMB": int(prefs.get_prefs(context).max_memory),
     }
     if axes:
         settings["SymAxis"] = axes

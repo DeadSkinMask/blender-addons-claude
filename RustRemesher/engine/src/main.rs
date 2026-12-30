@@ -6,6 +6,27 @@ use rustremesher::{read_mesh, run, write_mesh, ERR_INTERNAL, ERR_MESH, ERR_READ,
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod memory;
+
+#[global_allocator]
+static ALLOCATOR: memory::Counting = memory::Counting;
+
+/// Exit code and progress code when the memory limit is reached.
+const ERR_MEMORY: i32 = 6;
+
+fn guard_memory(asked_mb: usize, progress: Progress) {
+    memory::enforce(memory::limit_bytes(asked_mb), move |used, limit| {
+        let text = format!(
+            "Sin memoria: el engine llegó a {} MB (límite {} MB). Baja el número de cuads o la densidad pintada, o sube 'Memoria máxima' en las preferencias.",
+            used >> 20,
+            limit >> 20
+        );
+        eprintln!("error: {text}");
+        progress.error(ERR_MEMORY, &text);
+        std::process::exit(ERR_MEMORY);
+    });
+}
+
 const USAGE: &str = "\
 rustremesher - quad remesher engine
 
@@ -64,6 +85,7 @@ fn cmd_remesh_file(input: &Path, output: &Path, quads: Option<&str>) -> u8 {
             }
         }
     }
+    guard_memory(settings.max_memory_mb, Progress::new(None));
     match run(&settings, &Progress::new(None)) {
         Ok(report) => {
             print_report(&report);
@@ -97,6 +119,7 @@ fn cmd_remesh(settings_path: &Path) -> u8 {
         }
     };
 
+    guard_memory(settings.max_memory_mb, Progress::new(settings.progress_file.clone()));
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&settings, &progress)));
     match result {
         Ok(Ok(report)) => {

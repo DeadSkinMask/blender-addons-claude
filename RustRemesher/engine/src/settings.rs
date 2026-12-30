@@ -24,6 +24,8 @@ pub struct Settings {
     pub guide_strength: f32,
     /// 0 = all hardware threads.
     pub threads: usize,
+    /// Memory ceiling in MB; 0 = automatic (see memory.rs).
+    pub max_memory_mb: usize,
 }
 
 impl Default for Settings {
@@ -43,6 +45,7 @@ impl Default for Settings {
             sym_local: true,
             guide_strength: 50.0,
             threads: 0,
+            max_memory_mb: 0,
         }
     }
 }
@@ -125,6 +128,7 @@ impl Settings {
                 }
                 "SymLocal" => s.sym_local = parse_bool(k, v)?,
                 "GuideStrength" => s.guide_strength = parse_num(k, v)?.clamp(0.0, 100.0) as f32,
+                "MaxMemoryMB" => s.max_memory_mb = parse_num(k, v)?.max(0.0) as usize,
                 "Threads" => s.threads = parse_num(k, v)?.max(0.0) as usize,
                 _ => {}
             }

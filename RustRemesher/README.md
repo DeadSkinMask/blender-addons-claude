@@ -17,9 +17,9 @@ RustRemesher/
 
 Elige un ZIP de `dist/release/` (Blender → Preferencias → Add-ons → Instalar desde disco):
 
-- `rustremesher-0.1.0-linux-x64.zip` / `rustremesher-0.1.0-windows-x64.zip`: llevan el engine dentro (`bin/`); no hay
+- `rustremesher-0.1.1-linux-x64.zip` / `rustremesher-0.1.1-windows-x64.zip`: llevan el engine dentro (`bin/`); no hay
   nada más que configurar.
-- `rustremesher-0.1.0.zip`: solo el addon. Pon la ruta del engine (`dist/rustremesher` o `.exe`) en las
+- `rustremesher-0.1.1.zip`: solo el addon. Pon la ruta del engine (`dist/rustremesher` o `.exe`) en las
   preferencias del addon.
 
 Si actualizas, desinstala la versión anterior antes de instalar la nueva. El uso del addon está en

@@ -19,7 +19,7 @@ Una malla con extensión `.obj` es OBJ; cualquier otra extensión es el binario.
 acceso a red.
 
 Códigos de salida (y valor negativo del progreso): `1` ajustes, `2` lectura, `3` malla inválida, `4` escritura,
-`5` fallo interno.
+`5` fallo interno, `6` límite de memoria.
 
 ## Ajustes (`Clave=valor`, valores opcionalmente entre comillas)
 
@@ -41,6 +41,7 @@ Las claves son las que escribe el puente de Quad Remesher; las desconocidas se i
 | `SymLocal` | 1 | El engine siempre usa el espacio local (el de las posiciones que recibe); para simetría en espacio global el addon debe enviar las posiciones ya transformadas |
 | `GuideStrength` | 50 | 0–100: hasta dónde tira una guía, unas `1 + 3·fuerza/100` aristas de cuad a cada lado. Las guías son suaves: el campo se alinea con su tangente y un loop las sigue, sin quedar forzado exactamente sobre ellas. Con simetría se añade el reflejo de cada guía |
 | `Threads` | 0 | 0 = todos los hilos |
+| `MaxMemoryMB` | 0 | Techo de memoria del engine. 0 = automático: la mitad de la RAM física o el 80% de la disponible, lo menor (mínimo 512 MB). Al pasarlo, el engine termina con código 6 y un mensaje en el archivo de progreso |
 
 ## Progreso (`ProgressFile`)
 

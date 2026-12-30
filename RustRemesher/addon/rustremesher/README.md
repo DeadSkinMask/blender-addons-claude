@@ -8,7 +8,7 @@ licencias: el addon solo escribe la malla, lanza el engine y lee el resultado. E
 
 1. Compila el engine (`RustRemesher/engine/build.sh`) o usa los binarios de `RustRemesher/dist/`
    (`rustremesher` en Linux, `rustremesher.exe` en Windows).
-2. Blender → Preferencias → Add-ons → Instalar desde disco → `rustremesher-0.1.0.zip`.
+2. Blender → Preferencias → Add-ons → Instalar desde disco → `rustremesher-0.1.1.zip`.
 3. En las preferencias del addon pon la **ruta del engine** (el ejecutable o su carpeta) y pulsa *Comprobar engine*.
    Si no la pones, busca `bin/rustremesher` dentro del addon y luego en el `PATH`.
 
